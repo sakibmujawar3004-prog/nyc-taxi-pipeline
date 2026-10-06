@@ -1,0 +1,19 @@
+# Data files - too large / shouldn't be public
+*.parquet
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Airflow
+airflow.db
+airflow.cfg
+logs/
+webserver_config.py
+
+# Environment / secrets
+.env
+venv/
+airflow_venv/
