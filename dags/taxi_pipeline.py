@@ -1,13 +1,29 @@
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from datetime import datetime, timedelta
+import os
+from urllib.parse import quote_plus
+
 import pandas as pd
 from sqlalchemy import create_engine
 
-DATA_DIR = "/home/Sakib/airflow-project/data"
+# Paths and database settings come from environment variables (see .env.example),
+# so no credentials are stored in the code.
+DATA_DIR = os.environ.get("TAXI_DATA_DIR", "/home/Sakib/airflow-project/data")
+SOURCE_FILE = os.environ.get("TAXI_SOURCE_FILE", "yellow_tripdata_2025-02.parquet")
+
+MYSQL_USER = os.environ.get("MYSQL_USER", "root")
+MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "")
+MYSQL_HOST = os.environ.get("MYSQL_HOST", "localhost")
+MYSQL_DB = os.environ.get("MYSQL_DB", "taxi_project")
+
+
+def get_engine():
+    url = f"mysql+pymysql://{MYSQL_USER}:{quote_plus(MYSQL_PASSWORD)}@{MYSQL_HOST}/{MYSQL_DB}"
+    return create_engine(url)
 
 def extract(**context):
-    df = pd.read_parquet(f"{DATA_DIR}/yellow_tripdata_2025-02(1).parquet")
+    df = pd.read_parquet(f"{DATA_DIR}/{SOURCE_FILE}")
     df.to_parquet(f"{DATA_DIR}/temp_raw.parquet")
     print(f"Extracted {len(df)} rows")
 
@@ -25,7 +41,7 @@ def load(**context):
 
     df_clean = pd.read_parquet(f"{DATA_DIR}/temp_clean.parquet")
 
-    engine = create_engine("mysql+pymysql://root:password@172.23.96.1/taxi_project")
+    engine = get_engine()
 
     df_clean.to_sql("taxi_trips_airflow", con=engine, if_exists="replace", index=False)
 
